@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>صياد النجوم</title>
+<style>
+  :root {
+    --bg-0: #050811;
+    --bg-1: #0b1120;
+    --bg-2: #121c33;
+    --line: rgba(125, 211, 252, 0.16);
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.35);
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --emerald: #34d399;
+    --violet: #a78bfa;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #0f1c38 0%, var(--bg-0) 72%);
+    color: var(--text);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+
+  #app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* الشريط العلوي للبيانات */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(11, 17, 32, 0.82);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(18, 28, 51, 0.9);
+    border: 1px solid var(--line);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .pill .v { color: var(--cyan); }
+  .pill.gold .v { color: var(--amber); }
+  .pill.lives .v { color: var(--rose); }
+  .pill.combo .v { color: var(--emerald); }
+
+  .icon-btn {
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.97);
+  }
+
+  .icon-btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  /* ساحة اللعب */
+  .stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* الشاشات المنبثقة */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(5, 8, 17, 0.72);
+    backdrop-filter: blur(8px);
+    z-index: 20;
+  }
+
+  .screen.open {
+    display: flex;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 520px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, rgba(18, 28, 51, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.08);
+  }
+
+  .title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    text-align: center;
+    background: linear-gradient(90deg, var(--cyan), var(--violet), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .section-label {
+    font-size: 0.85rem;
+    color: var(--cyan);
+    font-weight: 700;
+    margin: 14px 0 8px;
+  }
+
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .theme-chip {
+    padding: 12px 8px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s ease;
+  }
+
+  .theme-chip.selected {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.15);
+    box-shadow: 0 0 18px var(--cyan-glow);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(90deg, var(--cyan), #0284c7);
+    color: #04101f;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35);
+    transition: transform 0.14s ease, filter 0.2s ease;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+  }
+
+  .shop-meta h4 {
+    font-size: 0.95rem;
+    margin-bottom: 3px;
+  }
+
+  .shop-meta p {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .buy-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--amber);
+    color: #181002;
+    font-weight: 800;
+    font-size: 0.84rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .buy-btn:disabled {
+    background: #283548;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+
+  .summary-box {
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+    text-align: center;
+  }
+
+  .summary-box .k {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .summary-box .val {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+
+  /* أزرار التحكم للموبايل */
+  .touch-bar {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px 12px;
+    background: rgba(11, 17, 32, 0.9);
+    border-top: 1px solid var(--line);
+    gap: 12px;
+    z-index: 12;
+  }
+
+  .touch-btn {
+    flex: 1;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 1.2rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .touch-btn:active {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: var(--cyan);
+  }
+
+  @media (max-width: 768px) {
+    .touch-bar {
+      display: flex;
+    }
+    .title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- الشريط العلوي -->
+  <header class="hud">
+    <div class="hud-group">
+      <div class="pill">السكور: <span class="v" id="hudScore">0</span></div>
+      <div class="pill gold">أعلى سكور: <span class="v" id="hudBest">0</span></div>
+      <div class="pill combo">كومبو: <span class="v" id="hudCombo">x1</span></div>
+      <div class="pill lives">المحاولات: <span class="v" id="hudLives">3</span></div>
+      <div class="pill gold">الكوينز: <span class="v" id="hudCoins">0</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="icon-btn" id="btnShop" onclick="openShop()">المتجر</button>
+      <button class="icon-btn" id="btnSound" onclick="toggleSound()">الصوت: شغال</button>
+      <button class="icon-btn" id="btnPause" onclick="togglePause()">وقف اللعبة</button>
+    </div>
+  </header>
+
+  <!-- ساحة اللعب -->
+  <main class="stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- شاشة البداية -->
+    <section class="screen open" id="startScreen">
+      <div class="card">
+        <h1 class="title">صياد النجوم</h1>
+        <p class="subtitle">
+          حرك السفينة يمين وشمال عشان تلم النجوم والكوينز وتتفادى النيازك الحمرا.
+          كل ما تلم نجوم ورا بعض من غير ما تضيع، الكومبو يزيد ويضاعف سكورك!
+        </p>
+
+        <div class="section-label">اختار شكل ولون السفينة</div>
+        <div class="theme-grid" id="themeGrid">
+          <button class="theme-chip selected" data-theme="nebula" onclick="selectTheme('nebula')">سحابة سماوي</button>
+          <button class="theme-chip" data-theme="solar" onclick="selectTheme('solar')">شمس ذهبي</button>
+          <button class="theme-chip" data-theme="void" onclick="selectTheme('void')">فضاء بنفسجي</button>
+        </div>
+
+        <button class="btn-primary" onclick="startGame()">ابدأ اللعب</button>
+        <button class="btn-secondary" onclick="openShop()">ادخل المتجر وطور السفينة</button>
+      </div>
+    </section>
+
+    <!-- شاشة الإيقاف المؤقت -->
+    <section class="screen" id="pauseScreen">
+      <div class="card">
+        <h2 class="title">اللعبة واقفة مؤقتاً</h2>
+        <p class="subtitle">خد نفسك وارجع كمل تجميع النجوم لما تكون جاهز.</p>
+        <button class="btn-primary" onclick="togglePause()">كمل لعب</button>
+        <button class="btn-secondary" onclick="openShop()">افتح المتجر</button>
+        <button class="btn-secondary" onclick="returnToMenu()">ارجع للقائمة الرئيسية</button>
+      </div>
+    </section>
+
+    <!-- شاشة المتجر -->
+    <section class="screen" id="shopScreen">
+      <div class="card">
+        <h2 class="title">متجر التطويرات</h2>
+        <p class="subtitle">استخدم الكوينز اللي جمعتها عشان تقوي سفينتك وتجيب سكور أعلى.</p>
+        <div class="shop-list" id="shopList"></div>
+        <button class="btn-primary" style="margin-top: 16px;" onclick="closeShop()">حفظ ورجوع</button>
+      </div>
+    </section>
+
+    <!-- شاشة نهاية الدور -->
+    <section class="screen" id="gameOverScreen">
+      <div class="card">
+        <h2 class="title">خلصت المحاولات!</h2>
+        <p class="subtitle" id="endMessage">عاش! تقدر تطور سفينتك من المتجر وتجرب تاني.</p>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <div class="k">سكور الدور</div>
+            <div class="val" id="endScore">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="k">أعلى كومبو</div>
+            <div class="val" id="endCombo">x1</div>
+          </div>
+          <div class="summary-box">
+            <div class="k">النجوم اللي لميتها</div>
+            <div class="val" id="endStars">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="k">الكوينز معاك</div>
+            <div class="val" id="endCoins">0</div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="startGame()">العب تاني</button>
+        <button class="btn-secondary" onclick="openShop()">طور السفينة</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- أزرار اللمس للموبايل -->
+  <div class="touch-bar">
+    <button class="touch-btn" id="touchLeft">◄ شمال</button>
+    <button class="touch-btn" id="touchRight">يمين ►</button>
+  </div>
+</div>
+
+<script>
+// 1. الإعدادات وحفظ البيانات في المتصفح
+const مفتاح_الحفظ = "sayad_alnogoom_save_v1";
+
+const الاشكال = {
+  nebula: {
+    اسم: "سحابة سماوي",
+    لون_السفينة: "#38bdf8",
+    لون_الزجاج: "#e0f2fe",
+    لون_النار: "rgba(56, 189, 248, 0.35)",
+    خلفية_فوق: "#09152b",
+    خلفية_تحت: "#050811"
+  },
+  solar: {
+    اسم: "شمس ذهبي",
+    لون_السفينة: "#fbbf24",
+    لون_الزجاج: "#fef3c7",
+    لون_النار: "rgba(251, 191, 36, 0.35)",
+    خلفية_فوق: "#261607",
+    خلفية_تحت: "#090604"
+  },
+  void: {
+    اسم: "فضاء بنفسجي",
+    لون_السفينة: "#a78bfa",
+    لون_الزجاج: "#ede9fe",
+    لون_النار: "rgba(167, 139, 250, 0.35)",
+    خلفية_فوق: "#190c2e",
+    خلفية_تحت: "#06040c"
+  }
+};
+
+const البيانات_الافتراضية = {
+  اعلى_سكور: 0,
+  كوينز: 0,
+  الصوت_شغال: true,
+  الشكل_المختار: "nebula",
+  التطويرات: {
+    مستوى_السرعة: 1,
+    مستوى_المغناطيس: 1,
+    مستوى_الدرع: 1
+  }
+};
+
+function تحميل_البيانات() {
+  try {
+    const محفوظ = localStorage.getItem(مفتاح_الحفظ);
+    if (!محفوظ) return structuredClone(البيانات_الافتراضية);
+    const بيانات = JSON.parse(محفوظ);
+    return {
+      ...structuredClone(البيانات_الافتراضية),
+      ...بيانات,
+      التطويرات: {
+        ...structuredClone(البيانات_الافتراضية.التطويرات),
+        ...(بيانات.التطويرات || {})
+      }
+    };
+  } catch (خطأ) {
+    return structuredClone(البيانات_الافتراضية);
+  }
+}
+
+function حفظ_البيانات() {
+  localStorage.setItem(مفتاح_الحفظ, JSON.stringify(بيانات_اللاعب));
+}
+
+let بيانات_اللاعب = تحميل_البيانات();
+
+// 2. نظام الصوت المدمج (بيشتغل من غير ملفات خارجية)
+class مشغل_الصوت {
+  constructor() {
+    this.سياق_الصوت = null;
+  }
+
+  تجهيز() {
+    if (!بيانات_اللاعب.الصوت_شغال) return null;
+    if (!this.سياق_الصوت) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.سياق_الصوت = new AudioCtx();
+    }
+    if (this.سياق_الصوت && this.سياق_الصوت.state === "suspended") {
+      this.سياق_الصوت.resume().catch(() => {});
+    }
+    return this.سياق_الصوت;
+  }
+
+  نغمة(تردد_البداية, تردد_النهاية, المدة, نوع_الموجة = "sine", مستوى_الصوت = 0.08) {
+    const ctx = this.تجهيز();
+    if (!ctx) return;
+    const الان = ctx.currentTime;
+    const مذبذب = ctx.createOscillator();
+    const صوت = ctx.createGain();
+    مذبذب.type = نوع_الموجة;
+    مذبذب.frequency.setValueAtTime(تردد_البداية, الان);
+    if (تردد_النهاية !== null) {
+      مذبذب.frequency.exponentialRampToValueAtTime(Math.max(40, تردد_النهاية), الان + المدة);
+    }
+    صوت.gain.setValueAtTime(مستوى_الصوت, الان);
+    صوت.gain.exponentialRampToValueAtTime(0.001, الان + المدة);
+    مذبذب.connect(صوت);
+    صوت.connect(ctx.destination);
+    مذبذب.start(الان);
+    مذبذب.stop(الان + المدة);
+  }
+
+  صوت_نجمة(كومبو) {
+    const تردد = 520 + Math.min(كومبو * 35, 420);
+    this.نغمة(تردد, تردد * 1.35, 0.13, "triangle", 0.09);
+  }
+
+  صوت_كوين() {
+    this.نغمة(880, 1320, 0.14, "sine", 0.08);
+  }
+
+  صوت_خبطة() {
+    this.نغمة(190, 65, 0.28, "sawtooth", 0.11);
+  }
+
+  صوت_تطوير() {
+    this.نغمة(440, 880, 0.22, "triangle", 0.09);
+  }
+}
+
+const الصوت = new مشغل_الصوت();
+
+// 3. متغيرات اللعبة وحالة السفينة
+const كانفاس = document.getElementById("gameCanvas");
+const رسام = كانفاس.getContext("2d");
+
+let عرض_الشاشة = 0;
+let ارتفاع_الشاشة = 0;
+let الشاشة_السابقة = "startScreen";
+
+const اللعبة = {
+  شغالة: false,
+  متوقفة: false,
+  السكور: 0,
+  الكومبو: 1,
+  اعلى_كومبو: 1,
+  مؤقت_الكومبو: 0,
+  المحاولات: 3,
+  نجوم_ملتقطة: 0,
+  الوقت_المنقضي: 0,
+  مؤقت_النزول: 0,
+  وقت_الاهتزاز: 0,
+  قوة_الاهتزاز: 0,
+  شحنات_الدرع: 0,
+  مؤقت_المغناطيس: 0,
+  السفينة: {
+    x: 0,
+    y: 0,
+    vx: 0,
+    العرض: 58,
+    الارتفاع: 26,
+    حماية_مؤقتة: 0
+  },
+  الازرار: {
+    شمال: false,
+    يمين: false
+  },
+  هدف_اللمس_x: null,
+  العناصر_النازلة: [],
+  نجوم_الخلفية: [],
+  شرارات: [],
+  نصوص_طائرة: []
+};
+
+function ضبط_حجم_الشاشة() {
+  const مستطيل = كانفاس.parentElement.getBoundingClientRect();
+  const دقة = Math.min(window.devicePixelRatio || 1, 2);
+  عرض_الشاشة = Math.max(320, مستطيل.width);
+  ارتفاع_الشاشة = Math.max(320, مستطيل.height);
+  كانفاس.width = Math.floor(عرض_الشاشة * دقة);
+  كانفاس.height = Math.floor(ارتفاع_الشاشة * دقة);
+  رسام.setTransform(دقة, 0, 0, دقة, 0, 0);
+
+  if (!اللعبة.السفينة.x) {
+    اللعبة.السفينة.x = عرض_الشاشة * 0.5;
+  } else {
+    اللعبة.السفينة.x = Math.min(Math.max(اللعبة.السفينة.x, 36), عرض_الشاشة - 36);
+  }
+  اللعبة.السفينة.y = ارتفاع_الشاشة - 64;
+  تجهيز_نجوم_الخلفية();
+}
+
+function تجهيز_نجوم_الخلفية() {
+  const العدد = Math.floor((عرض_الشاشة * ارتفاع_الشاشة) / 14000) + 35;
+  اللعبة.نجوم_الخلفية = Array.from({ length: العدد }, () => ({
+    x: Math.random() * عرض_الشاشة,
+    y: Math.random() * ارتفاع_الشاشة,
+    r: Math.random() * 1.8 + 0.5,
+    سرعة: Math.random() * 45 + 18,
+    شفافية: Math.random() * 0.65 + 0.25
+  }));
+}
+
+function حساب_سرعة_السفينة() {
+  return 430 + (بيانات_اللاعب.التطويرات.مستوى_السرعة - 1) * 75;
+}
+
+function حساب_مدى_المغناطيس() {
+  return 75 + (بيانات_اللاعب.التطويرات.مستوى_المغناطيس - 1) * 42;
+}
+
+function حساب_دروع_البداية() {
+  return بيانات_اللاعب.التطويرات.مستوى_الدرع - 1;
+}
+
+function تصفير_الدور() {
+  اللعبة.السكور = 0;
+  اللعبة.الكومبو = 1;
+  اللعبة.اعلى_كومبو = 1;
+  اللعبة.مؤقت_الكومبو = 0;
+  اللعبة.المحاولات = 3;
+  اللعبة.نجوم_ملتقطة = 0;
+  اللعبة.الوقت_المنقضي = 0;
+  اللعبة.مؤقت_النزول = 0.25;
+  اللعبة.وقت_الاهتزاز = 0;
+  اللعبة.شحنات_الدرع = حساب_دروع_البداية();
+  اللعبة.مؤقت_المغناطيس = 0;
+  اللعبة.السفينة.x = عرض_الشاشة * 0.5;
+  اللعبة.السفينة.y = ارتفاع_الشاشة - 64;
+  اللعبة.السفينة.vx = 0;
+  اللعبة.السفينة.حماية_مؤقتة = 0;
+  اللعبة.هدف_اللمس_x = null;
+  اللعبة.العناصر_النازلة = [];
+  اللعبة.شرارات = [];
+  اللعبة.نصوص_طائرة = [];
+}
+
+function startGame() {
+  الصوت.تجهيز();
+  اخفاء_كل_الشاشات();
+  تصفير_الدور();
+  اللعبة.شغالة = true;
+  اللعبة.متوقفة = false;
+  تحديث_زر_الايقاف();
+  تحديث_الشريط_العلوي();
+  اضافة_نص_طائر(اللعبة.السفينة.x, اللعبة.السفينة.y - 34, "يلا بينا!", "#38bdf8");
+}
+
+function returnToMenu() {
+  اللعبة.شغالة = false;
+  اللعبة.متوقفة = false;
+  تحديث_زر_الايقاف();
+  اظهار_شاشة("startScreen");
+}
+
+function togglePause() {
+  if (!اللعبة.شغالة) return;
+  اللعبة.متوقفة = !اللعبة.متوقفة;
+  تحديث_زر_الايقاف();
+  if (اللعبة.متوقفة) {
+    اظهار_شاشة("pauseScreen");
+  } else {
+    اخفاء_كل_الشاشات();
+  }
+}
+
+function تحديث_زر_الايقاف() {
+  const زر = document.getElementById("btnPause");
+  زر.textContent = اللعبة.متوقفة ? "كمل لعب" : "وقف اللعبة";
+  زر.classList.toggle("active", اللعبة.متوقفة);
+}
+
+function toggleSound() {
+  بيانات_اللاعب.الصوت_شغال = !بيانات_اللاعب.الصوت_شغال;
+  حفظ_البيانات();
+  const زر = document.getElementById("btnSound");
+  زر.textContent = بيانات_اللاعب.الصوت_شغال ? "الصوت: شغال" : "الصوت: مكتوم";
+  زر.classList.toggle("active", !بيانات_اللاعب.الصوت_شغال);
+}
+
+function selectTheme(اسم_الشكل) {
+  if (!الاشكال[اسم_الشكل]) return;
+  بيانات_اللاعب.الشكل_المختار = اسم_الشكل;
+  حفظ_البيانات();
+  document.querySelectorAll(".theme-chip").forEach((عنصر) => {
+    عنصر.classList.toggle("selected", عنصر.dataset.theme === اسم_الشكل);
+  });
+}
+
+// 4. نزول النجوم والنيازك والتصادم
+function انزال_عنصر_جديد() {
+  const صعوبة = Math.min(1 + اللعبة.الوقت_المنقضي / 45, 2.8);
+  const حظ = Math.random();
+  let النوع = "نجمة";
+
+  if (حظ < 0.28 * Math.min(صعوبة * 0.72, 1.35)) {
+    النوع = "نيزك";
+  } else if (حظ < 0.48) {
+    النوع = "كوين";
+  } else if (حظ < 0.56) {
+    النوع = "مغناطيس";
+  }
+
+  const هامش = 36;
+  const x = هامش + Math.random() * Math.max(40, عرض_الشاشة - هامش * 2);
+  const سرعة_اساسية = النوع === "نيزك" ? 235 : 185;
+  const السرعة = (سرعة_اساسية + Math.random() * 85) * (0.85 + صعوبة * 0.35);
+
+  اللعبة.العناصر_النازلة.push({
+    النوع,
+    x,
+    y: -26,
+    r: النوع === "نيزك" ? 17 : 14,
+    السرعة,
+    زاوية: Math.random() * Math.PI * 2,
+    سرعة_الدوران: (Math.random() - 0.5) * 4.5
+  });
+}
+
+function عمل_شرارات(x, y, اللون, العدد = 12) {
+  for (let i = 0; i < العدد; i++) {
+    const زاوية = (Math.PI * 2 * i) / العدد + (Math.random() - 0.5) * 0.5;
+    const سرعة = 60 + Math.random() * 170;
+    اللعبة.شرارات.push({
+      x,
+      y,
+      vx: Math.cos(زاوية) * سرعة,
+      vy: Math.sin(زاوية) * سرعة,
+      عمر: 0.45 + Math.random() * 0.25,
+      اقصى_عمر: 0.7,
+      حجم: 2.5 + Math.random() * 3,
+      اللون
+    });
+  }
+}
+
+function اضافة_نص_طائر(x, y, النص, اللون = "#fbbf24") {
+  اللعبة.نصوص_طائرة.push({
+    x,
+    y,
+    النص,
+    اللون,
+    عمر: 0.85
+  });
+}
+
+function التقاط_مكافأة(عنصر) {
+  if (عنصر.النوع === "نجمة") {
+    اللعبة.نجوم_ملتقطة += 1;
+    اللعبة.مؤقت_الكومبو = 3.2;
+    const نقاط = 10 * اللعبة.الكومبو;
+    اللعبة.السكور += نقاط;
+    if (اللعبة.الكومبو > اللعبة.اعلى_كومبو) اللعبة.اعلى_كومبو = اللعبة.الكومبو;
+    الصوت.صوت_نجمة(اللعبة.الكومبو);
+    عمل_شرارات(عنصر.x, عنصر.y, "#fbbf24", 12);
+    اضافة_نص_طائر(عنصر.x, عنصر.y - 10, `+${نقاط}`, "#fbbf24");
+    اللعبة.الكومبو = Math.min(اللعبة.الكومبو + 1, 12);
+  } else if (عنصر.النوع === "كوين") {
+    بيانات_اللاعب.كوينز += 1;
+    اللعبة.السكور += 15;
+    الصوت.صوت_كوين();
+    عمل_شرارات(عنصر.x, عنصر.y, "#34d399", 10);
+    اضافة_نص_طائر(عنصر.x, عنصر.y - 10, "+1 كوين", "#34d399");
+  } else if (عنصر.النوع === "مغناطيس") {
+    اللعبة.مؤقت_المغناطيس = 6.5;
+    اللعبة.السكور += 20;
+    الصوت.صوت_تطوير();
+    عمل_شرارات(عنصر.x, عنصر.y, "#38bdf8", 14);
+    اضافة_نص_طائر(عنصر.x, عنصر.y - 12, "مغناطيس شغال!", "#38bdf8");
+  }
+
+  if (اللعبة.السكور > بيانات_اللاعب.اعلى_سكور) {
+    بيانات_اللاعب.اعلى_سكور = اللعبة.السكور;
+  }
+  حفظ_البيانات();
+  تحديث_الشريط_العلوي();
+}
+
+function اصطدام_بنيزك(عنصر) {
+  عمل_شرارات(عنصر.x, عنصر.y, "#fb7185", 18);
+  اللعبة.وقت_الاهتزاز = 0.26;
+  اللعبة.قوة_الاهتزاز = 8;
+
+  if (اللعبة.شحنات_الدرع > 0) {
+    اللعبة.شحنات_الدرع -= 1;
+    اللعبة.السفينة.حماية_مؤقتة = 0.9;
+    الصوت.صوت_تطوير();
+    اضافة_نص_طائر(اللعبة.السفينة.x, اللعبة.السفينة.y - 24, "الدرع حماك!", "#38bdf8");
+    تحديث_الشريط_العلوي();
+    return;
+  }
+
+  if (اللعبة.السفينة.حماية_مؤقتة > 0) return;
+
+  اللعبة.المحاولات -= 1;
+  اللعبة.الكومبو = 1;
+  اللعبة.مؤقت_الكومبو = 0;
+  اللعبة.السفينة.حماية_مؤقتة = 1.1;
+  الصوت.صوت_خبطة();
+  اضافة_نص_طائر(اللعبة.السفينة.x, اللعبة.السفينة.y - 24, "-1 محاولة", "#fb7185");
+  تحديث_الشريط_العلوي();
+
+  if (اللعبة.المحاولات <= 0) {
+    نهاية_الدور();
+  }
+}
+
+function نهاية_الدور() {
+  اللعبة.شغالة = false;
+  اللعبة.متوقفة = false;
+  تحديث_زر_الايقاف();
+  if (اللعبة.السكور > بيانات_اللاعب.اعلى_سكور) {
+    بيانات_اللاعب.اعلى_سكور = اللعبة.السكور;
+  }
+  حفظ_البيانات();
+
+  document.getElementById("endScore").textContent = اللعبة.السكور;
+  document.getElementById("endCombo").textContent = `x${اللعبة.اعلى_كومبو}`;
+  document.getElementById("endStars").textContent = اللعبة.نجوم_ملتقطة;
+  document.getElementById("endCoins").textContent = بيانات_اللاعب.كوينز;
+  document.getElementById("endMessage").textContent =
+    اللعبة.السكور >= 250
+      ? "عاش بجد! جبت سكور عالي جداً وسيطرت على اللعبة."
+      : "محاولة حلوة! جمع كوينز أكتر وطور سفينتك من المتجر.";
+
+  اظهار_شاشة("gameOverScreen");
+}
+
+// 5. تحديث الحركة والوقت في كل فريم
+function تحديث_اللعبة(dt) {
+  // حركة نجوم الخلفية
+  for (const نجمة of اللعبة.نجوم_الخلفية) {
+    const مضاعف = اللعبة.شغالة && !اللعبة.متوقفة ? 2.4 : 1;
+    نجمة.y += نجمة.سرعة * مضاعف * dt;
+    if (نجمة.y > ارتفاع_الشاشة) {
+      نجمة.y = -4;
+      نجمة.x = Math.random() * عرض_الشاشة;
+    }
+  }
+
+  // الشرارات والنصوص الطائرة
+  for (let i = اللعبة.شرارات.length - 1; i >= 0; i--) {
+    const ش = اللعبة.شرارات[i];
+    ش.x += ش.vx * dt;
+    ش.y += ش.vy * dt;
+    ش.vx *= 0.96;
+    ش.vy *= 0.96;
+    ش.عمر -= dt;
+    if (ش.عمر <= 0) اللعبة.شرارات.splice(i, 1);
+  }
+
+  for (let i = اللعبة.نصوص_طائرة.length - 1; i >= 0; i--) {
+    const نص = اللعبة.نصوص_طائرة[i];
+    نص.y -= 42 * dt;
+    نص.عمر -= dt;
+    if (نص.عمر <= 0) اللعبة.نصوص_طائرة.splice(i, 1);
+  }
+
+  if (اللعبة.وقت_الاهتزاز > 0) {
+    اللعبة.وقت_الاهتزاز = Math.max(0, اللعبة.وقت_الاهتزاز - dt);
+  }
+
+  if (!اللعبة.شغالة || اللعبة.متوقفة) return;
+
+  اللعبة.الوقت_المنقضي += dt;
+  if (اللعبة.السفينة.حماية_مؤقتة > 0) {
+    اللعبة.السفينة.حماية_مؤقتة = Math.max(0, اللعبة.السفينة.حماية_مؤقتة - dt);
+  }
+  if (اللعبة.مؤقت_المغناطيس > 0) {
+    اللعبة.مؤقت_المغناطيس = Math.max(0, اللعبة.مؤقت_المغناطيس - dt);
+  }
+
+  if (اللعبة.الكومبو > 1) {
+    اللعبة.مؤقت_الكومبو -= dt;
+    if (اللعبة.مؤقت_الكومبو <= 0) {
+      اللعبة.الكومبو = 1;
+      تحديث_الشريط_العلوي();
+    }
+  }
+
+  // حركة السفينة يمين وشمال
+  const سرعة_الحركة = حساب_سرعة_السفينة();
+  let اتجاه = 0;
+  if (اللعبة.الازرار.شمال) اتجاه -= 1;
+  if (اللعبة.الازرار.يمين) اتجاه += 1;
+
+  if (اتجاه !== 0) {
+    اللعبة.هدف_اللمس_x = null;
+    اللعبة.السفينة.vx = اتجاه * سرعة_الحركة;
+    اللعبة.السفينة.x += اللعبة.السفينة.vx * dt;
+  } else if (اللعبة.هدف_اللمس_x !== null) {
+    const فرق = اللعبة.هدف_اللمس_x - اللعبة.السفينة.x;
+    if (Math.abs(فرق) > 3) {
+      const خطوة = Math.sign(فرق) * Math.min(Math.abs(فرق), سرعة_الحركة * 1.25 * dt);
+      اللعبة.السفينة.x += خطوة;
+    }
+  }
+
+  const حد_الحافة = اللعبة.السفينة.العرض * 0.55 + 10;
+  اللعبة.السفينة.x = Math.min(Math.max(اللعبة.السفينة.x, حد_الحافة), عرض_الشاشة - حد_الحافة);
+  اللعبة.السفينة.y = ارتفاع_الشاشة - 64;
+
+  // نزول النجوم والنيازك
+  اللعبة.مؤقت_النزول -= dt;
+  if (اللعبة.مؤقت_النزول <= 0) {
+    انزال_عنصر_جديد();
+    const فاصل = Math.max(0.34, 0.92 - اللعبة.الوقت_المنقضي * 0.012);
+    اللعبة.مؤقت_النزول = فاصل * (0.8 + Math.random() * 0.45);
+  }
+
+  // فحص التصادم مع السفينة
+  const مدى_المغناطيس = حساب_مدى_المغناطيس();
+  for (let i = اللعبة.العناصر_النازلة.length - 1; i >= 0; i--) {
+    const عنصر = اللعبة.العناصر_النازلة[i];
+    عنصر.y += عنصر.السرعة * dt;
+    عنصر.زاوية += عنصر.سرعة_الدوران * dt;
+
+    if (اللعبة.مؤقت_المغناطيس > 0 && عنصر.النوع !== "نيزك") {
+      const dx = اللعبة.السفينة.x - عنصر.x;
+      const dy = اللعبة.السفينة.y - عنصر.y;
+      const مسافة = Math.hypot(dx, dy);
+      if (مسافة < مدى_المغناطيس && مسافة > 1) {
+        عنصر.x += (dx / مسافة) * 340 * dt;
+        عنصر.y += (dy / مسافة) * 340 * dt;
+      }
+    }
+
+    const dx = عنصر.x - اللعبة.السفينة.x;
+    const dy = عنصر.y - اللعبة.السفينة.y;
+    const مسافة_التصادم = عنصر.r + 24;
+
+    if (dx * dx + dy * dy <= مسافة_التصادم * مسافة_التصادم) {
+      اللعبة.العناصر_النازلة.splice(i, 1);
+      if (عنصر.النوع === "نيزك") {
+        اصطدام_بنيزك(عنصر);
+      } else {
+        التقاط_مكافأة(عنصر);
+      }
+      continue;
+    }
+
+    if (عنصر.y - عنصر.r > ارتفاع_الشاشة + 30) {
+      if (عنصر.النوع === "نجمة" && اللعبة.الكومبو > 1) {
+        اللعبة.الكومبو = 1;
+        تحديث_الشريط_العلوي();
+      }
+      اللعبة.العناصر_النازلة.splice(i, 1);
+    }
+  }
+}
+
+// 6. رسم المشهد على الكانفاس
+function رسم_اللعبة() {
+  const الشكل = الاشكال[بيانات_اللاعب.الشكل_المختار] || الاشكال.nebula;
+  رسام.save();
+
+  if (اللعبة.وقت_الاهتزاز > 0) {
+    const اهتزاز_x = (Math.random() - 0.5) * اللعبة.قوة_الاهتزاز;
+    const اهتزاز_y = (Math.random() - 0.5) * اللعبة.قوة_الاهتزاز;
+    رسام.translate(اهتزاز_x, اهتزاز_y);
+  }
+
+  const تدرج = رسام.createLinearGradient(0, 0, 0, ارتفاع_الشاشة);
+  تدرج.addColorStop(0, الشكل.خلفية_فوق);
+  تدرج.addColorStop(1, الشكل.خلفية_تحت);
+  رسام.fillStyle = تدرج;
+  رسام.fillRect(0, 0, عرض_الشاشة, ارتفاع_الشاشة);
+
+  // نجوم الخلفية
+  for (const نجمة of اللعبة.نجوم_الخلفية) {
+    رسام.fillStyle = `rgba(255, 255, 255, ${نجمة.شفافية})`;
+    رسام.beginPath();
+    رسام.arc(نجمة.x, نجمة.y, نجمة.r, 0, Math.PI * 2);
+    رسام.fill();
+  }
+
+  // العناصر النازلة
+  for (const عنصر of اللعبة.العناصر_النازلة) {
+    رسام.save();
+    رسام.translate(عنصر.x, عنصر.y);
+    رسام.rotate(عنصر.زاوية);
+
+    if (عنصر.النوع === "نجمة") {
+      رسم_نجمة_خماسية(0, 0, 5, عنصر.r, عنصر.r * 0.48, "#fbbf24", "#fef08a");
+    } else if (عنصر.النوع === "كوين") {
+      رسام.fillStyle = "#34d399";
+      رسام.beginPath();
+      رسام.arc(0, 0, عنصر.r * 0.85, 0, Math.PI * 2);
+      رسام.fill();
+      رسام.strokeStyle = "#a7f3d0";
+      رسام.lineWidth = 2;
+      رسام.stroke();
+    } else if (عنصر.النوع === "مغناطيس") {
+      رسام.fillStyle = "#38bdf8";
+      رسام.beginPath();
+      رسام.arc(0, 0, عنصر.r * 0.9, 0, Math.PI * 2);
+      رسام.fill();
+      رسام.strokeStyle = "#e0f2fe";
+      رسام.lineWidth = 2.5;
+      رسام.stroke();
+    } else if (عنصر.النوع === "نيزك") {
+      رسام.fillStyle = "#f43f5e";
+      رسام.beginPath();
+      رسام.arc(0, 0, عنصر.r, 0, Math.PI * 2);
+      رسام.fill();
+      رسام.strokeStyle = "#fda4af";
+      رسام.lineWidth = 2;
+      رسام.stroke();
+    }
+    رسام.restore();
+  }
+
+  // رسم السفينة
+  رسم_السفينة(الشكل);
+
+  // الشرارات
+  for (const ش of اللعبة.شرارات) {
+    رسام.globalAlpha = Math.max(0, ش.عمر / ش.اقصى_عمر);
+    رسام.fillStyle = ش.اللون;
+    رسام.beginPath();
+    رسام.arc(ش.x, ش.y, ش.حجم, 0, Math.PI * 2);
+    رسام.fill();
+  }
+  رسام.globalAlpha = 1;
+
+  // النصوص الطائرة
+  رسام.font = "800 15px Tahoma, Arial, sans-serif";
+  رسام.textAlign = "center";
+  for (const نص of اللعبة.نصوص_طائرة) {
+    رسام.globalAlpha = Math.max(0, Math.min(1, نص.عمر / 0.85));
+    رسام.fillStyle = نص.اللون;
+    رسام.fillText(نص.النص, نص.x, نص.y);
+  }
+  رسام.globalAlpha = 1;
+
+  رسام.restore();
+}
+
+function رسم_نجمة_خماسية(cx, cy, رؤوس, نصف_قطر_خارجي, نصف_قطر_داخلي, لون_التعبئة, لون_الاطار) {
+  let زاوية = (Math.PI / 2) * 3;
+  const خطوة = Math.PI / رؤوس;
+  رسام.beginPath();
+  رسام.moveTo(cx, cy - نصف_قطر_خارجي);
+  for (let i = 0; i < رؤوس; i++) {
+    رسام.lineTo(cx + Math.cos(زاوية) * نصف_قطر_خارجي, cy + Math.sin(زاوية) * نصف_قطر_خارجي);
+    زاوية += خطوة;
+    رسام.lineTo(cx + Math.cos(زاوية) * نصف_قطر_داخلي, cy + Math.sin(زاوية) * نصف_قطر_داخلي);
+    زاوية += خطوة;
+  }
+  رسام.closePath();
+  رسام.fillStyle = لون_التعبئة;
+  رسام.fill();
+  رسام.strokeStyle = لون_الاطار;
+  رسام.lineWidth = 1.5;
+  رسام.stroke();
+}
+
+function رسم_السفينة(الشكل) {
+  const { x, y, العرض, الارتفاع, حماية_مؤقتة } = اللعبة.السفينة;
+  رسام.save();
+  رسام.translate(x, y);
+  if (حماية_مؤقتة > 0 && Math.floor(حماية_مؤقتة * 16) % 2 === 0) {
+    رسام.globalAlpha = 0.45;
+  }
+
+  // هالة المغناطيس
+  if (اللعبة.مؤقت_المغناطيس > 0) {
+    رسام.strokeStyle = "rgba(56, 189, 248, 0.4)";
+    رسام.lineWidth = 2;
+    رسام.beginPath();
+    رسام.arc(0, 0, 38, 0, Math.PI * 2);
+    رسام.stroke();
+  }
+
+  // لهب المحرك
+  const طول_اللهب = 10 + Math.random() * 8;
+  رسام.fillStyle = الشكل.لون_النار;
+  رسام.beginPath();
+  رسام.moveTo(-9, الارتفاع * 0.45);
+  رسام.lineTo(0, الارتفاع * 0.45 + طول_اللهب);
+  رسام.lineTo(9, الارتفاع * 0.45);
+  رسام.closePath();
+  رسام.fill();
+
+  // جسم السفينة
+  رسام.fillStyle = الشكل.لون_السفينة;
+  رسام.beginPath();
+  رسام.moveTo(0, -الارتفاع * 0.75);
+  رسام.lineTo(العرض * 0.5, الارتفاع * 0.55);
+  رسام.lineTo(0, الارتفاع * 0.25);
+  رسام.lineTo(-العرض * 0.5, الارتفاع * 0.55);
+  رسام.closePath();
+  رسام.fill();
+
+  // قمرة القيادة
+  رسام.fillStyle = الشكل.لون_الزجاج;
+  رسام.beginPath();
+  رسام.arc(0, -2, 6, 0, Math.PI * 2);
+  رسام.fill();
+
+  // دائرة الدرع
+  if (اللعبة.شحنات_الدرع > 0) {
+    رسام.strokeStyle = "#34d399";
+    رسام.lineWidth = 2;
+    رسام.beginPath();
+    رسام.arc(0, 0, 32, 0, Math.PI * 2);
+    رسام.stroke();
+  }
+
+  رسام.restore();
+}
+
+// 7. المتجر وتحديث الواجهة
+const قائمة_التطويرات = [
+  {
+    مفتاح: "مستوى_السرعة",
+    عنوان: "محرك السرعة",
+    وصف: "يخلي السفينة تتحرك أسرع يمين وشمال.",
+    سعر_اساسي: 8
+  },
+  {
+    مفتاح: "مستوى_المغناطيس",
+    عنوان: "مغناطيس النجوم",
+    وصف: "يشد النجوم والكوينز القريبة ناحية السفينة لوحده.",
+    سعر_اساسي: 10
+  },
+  {
+    مفتاح: "مستوى_الدرع",
+    عنوان: "درع الحماية",
+    وصف: "يديك درع زيادة تبدأ بيه الدور ويحميك من النيازك.",
+    سعر_اساسي: 12
+  }
+];
+
+function حساب_سعر_التطوير(عنصر_التطوير) {
+  const المستوى = بيانات_اللاعب.التطويرات[عنصر_التطوير.مفتاح];
+  return عنصر_التطوير.سعر_اساسي * المستوى;
+}
+
+function عرض_المتجر() {
+  const حاوية = document.getElementById("shopList");
+  حاوية.innerHTML = "";
+
+  for (const عنصر of قائمة_التطويرات) {
+    const المستوى = بيانات_اللاعب.التطويرات[عنصر.مفتاح];
+    const السعر = حساب_سعر_التطوير(عنصر);
+    const اقصى_مستوى = 6;
+    const مكتمل = المستوى >= اقصى_مستوى;
+
+    const صف = document.createElement("div");
+    صف.className = "shop-item";
+    صف.innerHTML = `
+      <div class="shop-meta">
+        <h4>${عنصر.عنوان} (مستوى ${المستوى}/${اقصى_مستوى})</h4>
+        <p>${عنصر.وصف}</p>
+      </div>
+      <button class="buy-btn" ${مكتمل || بيانات_اللاعب.كوينز < السعر ? "disabled" : ""}>
+        ${مكتمل ? "آخر مستوى" : `تطوير (${السعر} كوين)`}
+      </button>
+    `;
+
+    const زر = صف.querySelector("button");
+    زر.addEventListener("click", () => {
+      if (مكتمل || بيانات_اللاعب.كوينز < السعر) return;
+      بيانات_اللاعب.كوينز -= السعر;
+      بيانات_اللاعب.التطويرات[عنصر.مفتاح] += 1;
+      حفظ_البيانات();
+      الصوت.صوت_تطوير();
+      تحديث_الشريط_العلوي();
+      عرض_المتجر();
+    });
+
+    حاوية.appendChild(صف);
+  }
+}
+
+function openShop() {
+  const الشاشة_المفتوحة = document.querySelector(".screen.open");
+  الشاشة_السابقة = الشاشة_المفتوحة ? الشاشة_المفتوحة.id : null;
+  if (اللعبة.شغالة && !اللعبة.متوقفة) {
+    اللعبة.متوقفة = true;
+    تحديث_زر_الايقاف();
+  }
+  عرض_المتجر();
+  اظهار_شاشة("shopScreen");
+}
+
+function closeShop() {
+  اخفاء_كل_الشاشات();
+  if (الشاشة_السابقة && الشاشة_السابقة !== "shopScreen") {
+    if (الشاشة_السابقة === "pauseScreen" && اللعبة.شغالة) {
+      اظهار_شاشة("pauseScreen");
+    } else if (!اللعبة.شغالة) {
+      اظهار_شاشة(الشاشة_السابقة);
+    } else {
+      اللعبة.متوقفة = false;
+      تحديث_زر_الايقاف();
+    }
+  } else if (اللعبة.شغالة) {
+    اللعبة.متوقفة = false;
+    تحديث_زر_الايقاف();
+  } else {
+    اظهار_شاشة("startScreen");
+  }
+}
+
+function اظهار_شاشة(معرف_الشاشة) {
+  اخفاء_كل_الشاشات();
+  const عنصر = document.getElementById(معرف_الشاشة);
+  if (عنصر) عنصر.classList.add("open");
+}
+
+function اخفاء_كل_الشاشات() {
+  document.querySelectorAll(".screen").forEach((شاشة) => شاشة.classList.remove("open"));
+}
+
+function تحديث_الشريط_العلوي() {
+  document.getElementById("hudScore").textContent = اللعبة.السكور;
+  document.getElementById("hudBest").textContent = بيانات_اللاعب.اعلى_سكور;
+  document.getElementById("hudCombo").textContent = `x${اللعبة.الكومبو}`;
+  const عرض_المحاولات = اللعبة.المحاولات + (اللعبة.شحنات_الدرع > 0 ? ` (+${اللعبة.شحنات_الدرع} درع)` : "");
+  document.getElementById("hudLives").textContent = عرض_المحاولات;
+  document.getElementById("hudCoins").textContent = بيانات_اللاعب.كوينز;
+}
+
+// 8. التحكم بالكيبورد والماوس واللمس وحلقة التشغيل
+window.addEventListener("resize", ضبط_حجم_الشاشة);
+
+window.addEventListener("keydown", (حدث) => {
+  if (حدث.key === "ArrowLeft" || حدث.key === "a" || حدث.key === "A") {
+    اللعبة.الازرار.شمال = true;
+  } else if (حدث.key === "ArrowRight" || حدث.key === "d" || حدث.key === "D") {
+    اللعبة.الازرار.يمين = true;
+  } else if (حدث.key === "Escape" || حدث.key === "p" || حدث.key === "P") {
+    if (اللعبة.شغالة) togglePause();
+  }
+});
+
+window.addEventListener("keyup", (حدث) => {
+  if (حدث.key === "ArrowLeft" || حدث.key === "a" || حدث.key === "A") {
+    اللعبة.الازرار.شمال = false;
+  } else if (حدث.key === "ArrowRight" || حدث.key === "d" || حدث.key === "D") {
+    اللعبة.الازرار.يمين = false;
+  }
+});
+
+كانفاس.addEventListener("pointerdown", (حدث) => {
+  if (!اللعبة.شغالة || اللعبة.متوقفة) return;
+  const مستطيل = كانفاس.getBoundingClientRect();
+  اللعبة.هدف_اللمس_x = حدث.clientX - مستطيل.left;
+});
+
+كانفاس.addEventListener("pointermove", (حدث) => {
+  if (!اللعبة.شغالة || اللعبة.متوقفة || اللعبة.هدف_اللمس_x === null) return;
+  const مستطيل = كانفاس.getBoundingClientRect();
+  اللعبة.هدف_اللمس_x = حدث.clientX - مستطيل.left;
+});
+
+window.addEventListener("pointerup", () => {
+  اللعبة.هدف_اللمس_x = null;
+});
+
+const زر_شمال = document.getElementById("touchLeft");
+const زر_يمين = document.getElementById("touchRight");
+
+زر_شمال.addEventListener("pointerdown", (e) => { e.preventDefault(); اللعبة.الازرار.شمال = true; });
+زر_شمال.addEventListener("pointerup", () => { اللعبة.الازرار.شمال = false; });
+زر_شمال.addEventListener("pointerleave", () => { اللعبة.الازرار.شمال = false; });
+
+زر_يمين.addEventListener("pointerdown", (e) => { e.preventDefault(); اللعبة.الازرار.يمين = true; });
+زر_يمين.addEventListener("pointerup", () => { اللعبة.الازرار.يمين = false; });
+زر_يمين.addEventListener("pointerleave", () => { اللعبة.الازرار.يمين = false; });
+
+let اخر_وقت = performance.now();
+function حلقة_التشغيل(الوقت_الحالي) {
+  const فرق_الوقت = (الوقت_الحالي - اخر_وقت) / 1000;
+  اخر_وقت = الوقت_الحالي;
+  const dt = Math.min(فرق_الوقت, 0.05);
+
+  تحديث_اللعبة(dt);
+  رسم_اللعبة();
+  requestAnimationFrame(حلقة_التشغيل);
+}
+
+// تشغيل اللعبة أول ما الصفحة تفتح
+selectTheme(بيانات_اللاعب.الشكل_المختار);
+const زر_الصوت = document.getElementById("btnSound");
+زر_الصوت.textContent = بيانات_اللاعب.الصوت_شغال ? "الصوت: شغال" : "الصوت: مكتوم";
+زر_الصوت.classList.toggle("active", !بيانات_اللاعب.الصوت_شغال);
+ضبط_حجم_الشاشة();
+تحديث_الشريط_العلوي();
+requestAnimationFrame(حلقة_التشغيل);
+</script>
+</body>
+</html>
